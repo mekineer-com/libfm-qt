@@ -281,3 +281,10 @@ add_executable("test-placesview"
 )
 target_link_libraries("test-placesview" ${TEST_LIBRARIES})
 
+add_executable("test-dirtree-hidden-removal" tests/test-dirtree-hidden-removal.cpp)
+target_link_libraries("test-dirtree-hidden-removal" ${TEST_LIBRARIES})
+add_test(NAME test-dirtree-hidden-removal COMMAND test-dirtree-hidden-removal)
+set_tests_properties(test-dirtree-hidden-removal PROPERTIES
+    ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
+    TIMEOUT 60
+)
