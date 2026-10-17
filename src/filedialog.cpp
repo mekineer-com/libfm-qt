@@ -14,6 +14,7 @@
 #include <QMimeDatabase>
 #include <QMessageBox>
 #include <QToolBar>
+#include <QToolButton>
 #include <QActionGroup>
 #include <QCompleter>
 #include <QShortcut>
@@ -21,6 +22,7 @@
 #include <QDebug>
 
 #include <algorithm>
+#include <quick-folders/history.h>
 
 using namespace Qt::Literals::StringLiterals;
 
@@ -124,6 +126,31 @@ FileDialog::FileDialog(QWidget* parent, FilePath path) :
     connect(forwardAction_, &QAction::triggered, [this]() {
         history_.forward();
         setDirectoryPath(history_.currentPath(), FilePath(), false);
+    });
+    toolbar->addSeparator();
+    auto recentAction = toolbar->addAction(QIcon::fromTheme(u"document-open-recent"_s), tr("Recent Folders"));
+    recentAction->setObjectName(u"quickFolders"_s);
+    auto recentMenu = new QMenu(toolbar);
+    recentAction->setMenu(recentMenu);
+    static_cast<QToolButton*>(toolbar->widgetForAction(recentAction))->setPopupMode(QToolButton::InstantPopup);
+    connect(recentMenu, &QMenu::aboutToShow, this, [this, recentMenu]() {
+        recentMenu->clear();
+        GError* error = nullptr;
+        gchar** folders = qf_history_read(&error);
+        if(error) {
+            qWarning("Quick Folders: %s", error->message);
+            g_clear_error(&error);
+        }
+        for(int i = 0; folders && folders[i]; ++i) {
+            const FilePath path = FilePath::fromUri(folders[i]);
+            QString label = QString::fromUtf8(path.displayName().get());
+            label.replace(QLatin1Char('&'), u"&&"_s);
+            recentMenu->addAction(label, this, [this, path]() {
+                setDirectoryPath(path);
+            });
+        }
+        if(recentMenu->isEmpty()) recentMenu->addAction(tr("No recent folders yet"))->setEnabled(false);
+        g_strfreev(folders);
     });
     toolbar->addSeparator();
     // reload button
@@ -990,6 +1017,17 @@ void FileDialog::updateSelectionMode() {
 }
 
 void FileDialog::doAccept() {
+
+    if(fileMode_ != QFileDialog::Directory && !selectedFiles_.isEmpty()) {
+        const auto parent = FilePath::fromUri(selectedFiles_.first().toEncoded().constData()).parent();
+        if(parent.isValid()) {
+            GError* error = nullptr;
+            if(!qf_history_add(parent.uri().get(), &error)) {
+                qWarning("Quick Folders: %s", error->message);
+                g_clear_error(&error);
+            }
+        }
+    }
 
     Q_EMIT filesSelected(selectedFiles_);
 

@@ -1,3 +1,6 @@
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(QUICKFOLDERS REQUIRED IMPORTED_TARGET quickfolders)
+
 set(libfm_core_SRCS
     # gio gvfs implementations
     core/vfs/fm-file.c
@@ -134,6 +137,7 @@ install(EXPORT
 target_link_libraries(${LIBFM_QT_LIBRARY_NAME}
     PRIVATE
         Qt6::GuiPrivate
+        PkgConfig::QUICKFOLDERS
     PUBLIC
         Qt6::Widgets
         ${GLIB_LIBRARIES}
