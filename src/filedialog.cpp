@@ -23,6 +23,7 @@
 
 #include <algorithm>
 #include <quick-folders/history.h>
+#include <quick-folders/icon.h>
 
 using namespace Qt::Literals::StringLiterals;
 
@@ -128,8 +129,8 @@ FileDialog::FileDialog(QWidget* parent, FilePath path) :
         setDirectoryPath(history_.currentPath(), FilePath(), false);
     });
     toolbar->addSeparator();
-    const auto recentIcon = CStrPtr{g_build_filename(g_get_user_data_dir(), "quick-folders", "lightning.ico", nullptr)};
-    auto recentAction = new QAction(QIcon(QString::fromUtf8(recentIcon.get())), tr("Recent Folders"), toolbar);
+    const auto recentIcon = CStrPtr{qf_icon_path()};
+    auto recentAction = new QAction(QIcon(new QuickFoldersIconEngine(QString::fromUtf8(recentIcon.get()))), tr("Recent Folders"), toolbar);
     recentAction->setObjectName(u"quickFolders"_s);
     auto recentMenu = new QMenu(toolbar);
     recentAction->setMenu(recentMenu);
