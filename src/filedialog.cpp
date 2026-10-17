@@ -128,11 +128,11 @@ FileDialog::FileDialog(QWidget* parent, FilePath path) :
         setDirectoryPath(history_.currentPath(), FilePath(), false);
     });
     toolbar->addSeparator();
-    auto recentAction = toolbar->addAction(QIcon::fromTheme(u"document-open-recent"_s), tr("Recent Folders"));
+    const auto recentIcon = CStrPtr{g_build_filename(g_get_user_data_dir(), "quick-folders", "lightning.ico", nullptr)};
+    auto recentAction = new QAction(QIcon(QString::fromUtf8(recentIcon.get())), tr("Recent Folders"), toolbar);
     recentAction->setObjectName(u"quickFolders"_s);
     auto recentMenu = new QMenu(toolbar);
     recentAction->setMenu(recentMenu);
-    static_cast<QToolButton*>(toolbar->widgetForAction(recentAction))->setPopupMode(QToolButton::InstantPopup);
     connect(recentMenu, &QMenu::aboutToShow, this, [this, recentMenu]() {
         recentMenu->clear();
         GError* error = nullptr;
@@ -152,7 +152,6 @@ FileDialog::FileDialog(QWidget* parent, FilePath path) :
         if(recentMenu->isEmpty()) recentMenu->addAction(tr("No recent folders yet"))->setEnabled(false);
         g_strfreev(folders);
     });
-    toolbar->addSeparator();
     // reload button
     auto reloadAction = toolbar->addAction(QIcon::fromTheme(u"view-refresh"_s), tr("Reload"));
     reloadAction->setShortcut(QKeySequence(tr("F5", "Reload")));
@@ -173,6 +172,8 @@ FileDialog::FileDialog(QWidget* parent, FilePath path) :
     });
     // new folder button
     auto newFolderAction = toolbar->addAction(QIcon::fromTheme(u"folder-new"_s), tr("Create Folder"));
+    toolbar->insertAction(newFolderAction, recentAction);
+    static_cast<QToolButton*>(toolbar->widgetForAction(recentAction))->setPopupMode(QToolButton::InstantPopup);
     connect(newFolderAction, &QAction::triggered, this, &FileDialog::onNewFolder);
     toolbar->addSeparator();
 
