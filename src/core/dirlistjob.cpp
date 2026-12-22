@@ -13,6 +13,7 @@ DirListJob::DirListJob(const FilePath& path, Flags _flags):
 void DirListJob::exec() {
     GErrorPtr err;
     GFileInfoPtr dir_inf;
+    bool fuseListing = false;
     GFilePtr dir_gfile = dir_path.gfile();
     // FIXME: these are hacks for search:/// URI implemented by libfm which contains some bugs
     bool isFileSearch = dir_path.hasUriScheme("search");
@@ -51,15 +52,19 @@ _retry:
         return;
     }
     else {
-        // First set the attributes "filesystem::readonly" and "filesystem::remote",
-        // which will be queried by FileInfo and are useful only for the parent dir.
+        // Query the filesystem once, not once per child.
         if(GFileInfoPtr fs_info{
             g_file_query_filesystem_info(dir_gfile.get(),
                                          G_FILE_ATTRIBUTE_FILESYSTEM_READONLY","
+                                         G_FILE_ATTRIBUTE_FILESYSTEM_TYPE","
                                          G_FILE_ATTRIBUTE_FILESYSTEM_REMOTE,
                                          cancellable().get(), nullptr),
             false
         }) {
+            fuseListing = g_strcmp0(g_file_info_get_attribute_string(fs_info.get(), G_FILE_ATTRIBUTE_FILESYSTEM_TYPE), "fuse") == 0;
+            if(fuseListing) {
+                g_file_info_set_attribute_string(dir_inf.get(), G_FILE_ATTRIBUTE_FILESYSTEM_TYPE, "fuse");
+            }
             if(g_file_info_has_attribute(fs_info.get(), G_FILE_ATTRIBUTE_FILESYSTEM_READONLY)) {
                 g_file_info_set_attribute_boolean(dir_inf.get(),
                                                   G_FILE_ATTRIBUTE_FILESYSTEM_READONLY,
@@ -124,6 +129,9 @@ _retry:
                 }
                 fi = fm_file_info_new_from_g_file_data(child, inf, sub);
 #endif
+                if(fuseListing && g_file_info_get_file_type(inf.get()) == G_FILE_TYPE_DIRECTORY) {
+                    g_file_info_set_attribute_string(inf.get(), G_FILE_ATTRIBUTE_FILESYSTEM_TYPE, "fuse");
+                }
                 auto fileInfo = std::make_shared<FileInfo>(inf, FilePath(), realParentPath);
                 if(emit_files_found) {
                     // Q_EMIT filesFound();

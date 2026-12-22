@@ -247,8 +247,9 @@ _file_is_symlink:
         mimeType_ = MimeType::fromName("application/octet-stream");
     }
 
-    /* if there is a custom folder icon, use it */
-    if(isNative() && type == G_FILE_TYPE_DIRECTORY) {
+    // FUSE paths look local, but checking .directory can fetch a whole remote folder.
+    if(isNative() && type == G_FILE_TYPE_DIRECTORY &&
+       g_strcmp0(g_file_info_get_attribute_string(inf.get(), G_FILE_ATTRIBUTE_FILESYSTEM_TYPE), "fuse") != 0) {
         auto local_path = path().localPath();
         auto dot_dir = CStrPtr{g_build_filename(local_path.get(), ".directory", nullptr)};
         if(g_file_test(dot_dir.get(), G_FILE_TEST_IS_REGULAR)) {
