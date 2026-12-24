@@ -288,6 +288,10 @@ target_link_libraries("test-placesview" ${TEST_LIBRARIES})
 add_executable("test-dirtree-hidden-removal" tests/test-dirtree-hidden-removal.cpp)
 target_link_libraries("test-dirtree-hidden-removal" ${TEST_LIBRARIES})
 add_test(NAME test-dirtree-hidden-removal COMMAND test-dirtree-hidden-removal)
+add_executable(test-job-lifetime tests/test-job-lifetime.cpp)
+target_link_libraries(test-job-lifetime ${TEST_LIBRARIES})
+add_test(NAME test-job-lifetime COMMAND test-job-lifetime)
+set_tests_properties(test-job-lifetime PROPERTIES TIMEOUT 10)
 set_tests_properties(test-dirtree-hidden-removal PROPERTIES
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
     TIMEOUT 60
